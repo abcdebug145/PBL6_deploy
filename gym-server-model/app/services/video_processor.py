@@ -142,9 +142,11 @@ class VideoProcessor:
                         angle_knee_hip_shoulder = self._calculate_angle_knee_hip_shoulder(
                             landmarks_dict
                         )
+                        angle_back = self._calculate_back_angle(landmarks_dict)
 
                         row.append(angle)
                         row.append(angle_knee_hip_shoulder)
+                        row.append(angle_back)
 
                         # Add video_path (filename)
                         row.append(video_path.name)
@@ -572,6 +574,40 @@ class VideoProcessor:
             })()
 
             return calc_angle(knee_point, hip_point, shoulder_point)
+
+        return 0.0
+
+    def _calculate_back_angle(self, landmarks_dict: dict) -> float:
+        """Calculate back angle (vertical-hip-shoulder)."""
+        # Pick side based on shoulder/hip visibility
+        left_vis = (
+            landmarks_dict.get("LEFT_SHOULDER", {}).get("visibility", 0)
+            + landmarks_dict.get("LEFT_HIP", {}).get("visibility", 0)
+        ) / 2
+        right_vis = (
+            landmarks_dict.get("RIGHT_SHOULDER", {}).get("visibility", 0)
+            + landmarks_dict.get("RIGHT_HIP", {}).get("visibility", 0)
+        ) / 2
+        if right_vis > left_vis:
+            hip = landmarks_dict.get("RIGHT_HIP", {})
+            shoulder = landmarks_dict.get("RIGHT_SHOULDER", {})
+        else:
+            hip = landmarks_dict.get("LEFT_HIP", {})
+            shoulder = landmarks_dict.get("LEFT_SHOULDER", {})
+
+        if hip.get("visibility", 0) > 0 and shoulder.get("visibility", 0) > 0:
+            hip_point = type("obj", (object,), {"x": hip["x"], "y": hip["y"], "z": hip["z"]})()
+            shoulder_point = type("obj", (object,), {"x": shoulder["x"], "y": shoulder["y"], "z": shoulder["z"]})()
+
+            class VerticalPoint:
+                def __init__(self, hip_p):
+                    self.x = hip_p.x
+                    self.y = hip_p.y - 0.3
+                    self.z = hip_p.z
+                    self.visibility = 1.0
+
+            vertical_point = VerticalPoint(hip_point)
+            return calc_angle(vertical_point, hip_point, shoulder_point)
 
         return 0.0
 

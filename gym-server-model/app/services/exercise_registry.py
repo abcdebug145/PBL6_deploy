@@ -5,6 +5,7 @@ from pathlib import Path
 from ..config import Config
 from ..exercises.bicep_curl import IMPORTANT_LMS as BICEP_LMS
 from ..exercises.pushup import IMPORTANT_LMS as PUSHUP_LMS
+from ..utils.mediapipe_landmarks import ALL_LANDMARKS
 
 
 def get_exercise_config(exercise_name: str) -> dict:
@@ -18,7 +19,7 @@ def get_exercise_config(exercise_name: str) -> dict:
 
     exercise_config_map = {
         "bicep curl": {
-            "model": "biceps_curl_model.h5",
+            "model": "biceps_curl_model2.h5",
             "landmarks": BICEP_LMS,
             "label_map": {0: "correct", 1: "arm", 2: "back"},
         },
@@ -31,6 +32,12 @@ def get_exercise_config(exercise_name: str) -> dict:
             "model": "pushup_model.h5",
             "landmarks": PUSHUP_LMS,
             "label_map": {0: "Correct", 1: "HongCao", 2: "VongLung"},
+        },
+        "squat": {
+            "model": "squat_model.h5",
+            "landmarks": ALL_LANDMARKS,
+            # Nhãn squat: correct / lỗi lưng / lỗi độ sâu
+            "label_map": {0: "correct", 1: "error_back", 2: "error_depth"},
         },
     }
 

@@ -9,6 +9,15 @@ export const EXERCISES = [
     tutorialUrl: '/pushup_tut.mp4', // from public folder
   },
   {
+    slug: 'squat',
+    name: 'Squat',
+    description: 'Phát triển cơ đùi, mông và core. Bài tập nền tảng cho sức mạnh toàn thân.',
+    icon: '🏋️',
+    color: '#4b6bff',
+    gradient: 'linear-gradient(135deg, #4b6bff 0%, #7b6ef6 100%)',
+    tutorialUrl: '/pushup_tut.mp4', // tạm dùng chung video hướng dẫn
+  },
+  {
     slug: 'bicep-curl',
     name: 'Bicep Curl',
     description: 'Phát triển sức mạnh bắp tay. Tạo độ săn chắc cho cánh tay.',

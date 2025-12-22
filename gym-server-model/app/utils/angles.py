@@ -7,18 +7,21 @@ from typing import Any
 def calc_angle(a: Any, b: Any, c: Any) -> float:
     """
     Tính góc giữa 3 điểm a, b, c (góc tại điểm b).
-    
-    Args:
-        a: Điểm đầu (có thuộc tính x, y)
-        b: Điểm giữa (đỉnh góc)
-        c: Điểm cuối (có thuộc tính x, y)
-    
-    Returns:
-        Góc tính bằng độ (0-180)
+    Hỗ trợ cả object có thuộc tính x,y và dict {"x","y"} (hoặc sequence [x,y]).
     """
-    a = np.array([a.x, a.y])
-    b = np.array([b.x, b.y])
-    c = np.array([c.x, c.y])
+    def to_xy(p: Any) -> np.ndarray:
+        if isinstance(p, dict):
+            if "x" in p and "y" in p:
+                return np.array([p.get("x", 0), p.get("y", 0)])
+            if 0 in p and 1 in p:
+                return np.array([p[0], p[1]])
+        if isinstance(p, (list, tuple)) and len(p) >= 2:
+            return np.array([p[0], p[1]])
+        return np.array([getattr(p, "x", 0), getattr(p, "y", 0)])
+
+    a = to_xy(a)
+    b = to_xy(b)
+    c = to_xy(c)
 
     ab = np.subtract(a, b)
     bc = np.subtract(b, c)

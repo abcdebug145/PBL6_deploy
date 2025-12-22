@@ -9,16 +9,22 @@ import pandas as pd
 def calc_angle(a, b, c) -> float:
     """
     Tính góc tại điểm b được tạo bởi 3 điểm a-b-c (2D).
-    a, b, c: object có thuộc tính x, y hoặc dict {'x','y'}.
+    a, b, c: object có thuộc tính x, y hoặc dict {'x','y'} (hoặc sequence [x,y]).
     """
-    if isinstance(a, dict):
-        a_point = np.array([a["x"], a["y"]])
-        b_point = np.array([b["x"], b["y"]])
-        c_point = np.array([c["x"], c["y"]])
-    else:
-        a_point = np.array([a.x, a.y])
-        b_point = np.array([b.x, b.y])
-        c_point = np.array([c.x, c.y])
+    def to_xy(p):
+        if isinstance(p, dict):
+            if "x" in p and "y" in p:
+                return np.array([p.get("x", 0), p.get("y", 0)])
+            # nếu dict không có x/y, thử key 0/1
+            if 0 in p and 1 in p:
+                return np.array([p[0], p[1]])
+        if isinstance(p, (list, tuple)) and len(p) >= 2:
+            return np.array([p[0], p[1]])
+        return np.array([getattr(p, "x", 0), getattr(p, "y", 0)])
+
+    a_point = to_xy(a)
+    b_point = to_xy(b)
+    c_point = to_xy(c)
 
     ab = np.subtract(a_point, b_point)
     bc = np.subtract(b_point, c_point)
@@ -199,6 +205,86 @@ def process_stages(df: pd.DataFrame, exercise_name: str | None = None, **kwargs)
             df.at[idx, "stage"] = stage
             df.at[idx, "rep_id"] = rep_counter
 
+        return df
+    if "squat" in exercise_key:
+        df = df.copy().sort_index()
+        for col in ["angle", "angle_knee_hip_shoulder", "angle_back", "stage", "rep_id", "frame_id"]:
+            if col not in df.columns:
+                df[col] = np.nan
+
+        stage = None
+        current_side = None
+        rep_counter = 0
+        frame_counter = 0
+        up_threshold = 165
+        down_threshold = 145
+        start_threshold = up_threshold
+        ready_for_rep = False
+
+        class VerticalPoint:
+            def __init__(self, hip_point):
+                self.x = hip_point["x"]
+                self.y = hip_point["y"] - 0.3
+                self.z = hip_point.get("z", 0)
+
+        for idx, row in df.iterrows():
+            frame_counter += 1
+
+            if current_side is None:
+                current_side = detect_view(row)
+
+            if current_side == "right":
+                shoulder = {"x": row["right_shoulder_x"], "y": row["right_shoulder_y"]}
+                hip = {"x": row["right_hip_x"], "y": row["right_hip_y"], "z": row.get("right_hip_z", 0)}
+                knee = {"x": row["right_knee_x"], "y": row["right_knee_y"], "z": row.get("right_knee_z", 0)}
+                ankle = {"x": row["right_ankle_x"], "y": row["right_ankle_y"], "z": row.get("right_ankle_z", 0)}
+            else:
+                shoulder = {"x": row["left_shoulder_x"], "y": row["left_shoulder_y"]}
+                hip = {"x": row["left_hip_x"], "y": row["left_hip_y"], "z": row.get("left_hip_z", 0)}
+                knee = {"x": row["left_knee_x"], "y": row["left_knee_y"], "z": row.get("left_knee_z", 0)}
+                ankle = {"x": row["left_ankle_x"], "y": row["left_ankle_y"], "z": row.get("left_ankle_z", 0)}
+
+            vertical_point = VerticalPoint(hip)
+
+            knee_angle = calc_angle(hip, knee, ankle)
+            hip_angle = calc_angle(shoulder, hip, knee)
+            back_angle = calc_angle(vertical_point, hip, shoulder)
+
+            df.at[idx, "angle"] = knee_angle
+            df.at[idx, "angle_knee_hip_shoulder"] = hip_angle
+            df.at[idx, "angle_back"] = back_angle
+            df.at[idx, "frame_id"] = frame_counter
+
+            if knee_angle >= start_threshold:
+                ready_for_rep = True
+            if not ready_for_rep:
+                df.at[idx, "stage"] = "DROP"
+                df.at[idx, "rep_id"] = rep_counter
+                continue
+
+            if stage is None:
+                stage = "up" if knee_angle > up_threshold else "down" if knee_angle < down_threshold else "up"
+                df.at[idx, "stage"] = stage
+                df.at[idx, "rep_id"] = rep_counter
+                continue
+
+            prev_stage = stage
+            new_stage = stage
+            if knee_angle > up_threshold:
+                new_stage = "up"
+            elif knee_angle < down_threshold:
+                new_stage = "down"
+
+            if new_stage != stage:
+                if stage == "down" and new_stage == "up":
+                    rep_counter += 1
+                    current_side = None
+                stage = new_stage
+
+            df.at[idx, "stage"] = stage
+            df.at[idx, "rep_id"] = rep_counter
+
+        df = df[df["stage"] != "DROP"]
         return df
     # Bài khác: trả về nguyên trạng, stage empty
     df = df.copy()

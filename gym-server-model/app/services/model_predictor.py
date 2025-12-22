@@ -69,6 +69,9 @@ class ModelPredictor:
                 lambda: keras.models.load_model(str(self.model_path), compile=False, custom_objects=custom_objects),
                 # Cách 2: Load với tf.keras (fallback) + custom_objects
                 lambda: tf.keras.models.load_model(str(self.model_path), compile=False, custom_objects=custom_objects),
+                # Cách 3: safe_mode=False (cho phép custom_objects khi gặp batch_shape)
+                lambda: keras.models.load_model(str(self.model_path), compile=False, custom_objects=custom_objects, safe_mode=False),
+                lambda: tf.keras.models.load_model(str(self.model_path), compile=False, custom_objects=custom_objects, safe_mode=False),
             ]
             
             for i, load_func in enumerate(load_attempts, 1):
@@ -81,12 +84,19 @@ class ModelPredictor:
                     error_str = str(e)
                     if 'batch_shape' in error_str or 'Unrecognized keyword' in error_str:
                         if i == len(load_attempts):
-                            # Đã thử hết các cách đơn giản, dùng fix
-                            logger.warning("Model uses batch_shape, applying workaround...")
+                            # Nếu là model squat, thử strip batch_shape khỏi config để không ảnh hưởng model khác
+                            if "squat" in self.model_path.name.lower():
+                                logger.warning("Squat model dùng batch_shape, thử strip batch_shape khỏi config...")
+                                try:
+                                    self._load_model_strip_batchshape()
+                                    break
+                                except Exception as strip_err:
+                                    logger.warning(f"Strip batch_shape thất bại: {strip_err}, fallback batch_shape_fix")
+                            # Đã thử hết các cách đơn giản, dùng fix chung
+                            logger.warning("Applying generic batch_shape workaround...")
                             self._load_model_with_batch_shape_fix()
                             break
                         else:
-                            # Thử cách tiếp theo
                             continue
                     else:
                         # Lỗi khác, raise ngay
@@ -258,6 +268,54 @@ class ModelPredictor:
                 f"Consider: 1) Retraining model with TF 2.10+, 2) Using TF 2.9/2.8 to load and resave, "
                 f"3) Converting model to SavedModel format."
             )
+
+    def _load_model_strip_batchshape(self) -> None:
+        """
+        Chỉ dùng cho squat: strip batch_shape/batch_input_shape khỏi model_config trước khi load.
+        Không đụng tới các model khác.
+        """
+        import h5py
+        import json
+
+        with h5py.File(str(self.model_path), "r") as f:
+            model_config_raw = f.attrs.get("model_config")
+            if model_config_raw is None and "model_config" in f:
+                model_config_raw = f["model_config"][()]
+            if isinstance(model_config_raw, bytes):
+                model_config_str = model_config_raw.decode("utf-8")
+            else:
+                model_config_str = model_config_raw or "{}"
+            model_config = json.loads(model_config_str)
+
+        def strip_bs(obj, depth=0, max_depth=50):
+            if depth > max_depth:
+                return
+            if isinstance(obj, dict):
+                if "batch_shape" in obj:
+                    bs = obj.pop("batch_shape")
+                    if bs and len(bs) > 1 and "input_shape" not in obj:
+                        obj["input_shape"] = bs[1:]
+                if "batch_input_shape" in obj:
+                    bs = obj.pop("batch_input_shape")
+                    if bs and len(bs) > 1 and "input_shape" not in obj:
+                        obj["input_shape"] = bs[1:]
+                for v in obj.values():
+                    strip_bs(v, depth + 1, max_depth)
+            elif isinstance(obj, list):
+                for v in obj:
+                    strip_bs(v, depth + 1, max_depth)
+
+        strip_bs(model_config)
+
+        from tensorflow.keras.models import model_from_json
+
+        custom_objects = {
+            "InputLayer": PatchedInputLayer,
+            "DTypePolicy": keras.mixed_precision.Policy,
+        }
+        model_json = json.dumps(model_config)
+        self.model = model_from_json(model_json, custom_objects=custom_objects)
+        self.model.load_weights(str(self.model_path))
 
     def predict_with_confidence(self, X: np.ndarray) -> list[dict[str, Any]]:
         """

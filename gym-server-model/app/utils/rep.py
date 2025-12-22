@@ -57,6 +57,11 @@ def group_into_reps(
     # Bicep/push-up: bỏ angle nếu có
     if exercise_name and ("push" in exercise_name.lower() or "bicep" in exercise_name.lower()):
         feature_cols = [c for c in feature_cols if not c.startswith("angle")]
+    # Squat: chỉ lấy 3 góc knee/hip/back, normalize /180
+    if exercise_name and "squat" in exercise_name.lower():
+        feature_cols = [
+            c for c in ["angle", "angle_knee_hip_shoulder", "angle_back"] if c in df.columns
+        ]
 
     logger.info(f"Tìm thấy {len(feature_cols)} đặc trưng")
 
@@ -67,6 +72,8 @@ def group_into_reps(
 
     for (video_path, rep_id), group in grouped:
         sequence = group[feature_cols].values.astype("float32")
+        if exercise_name and "squat" in exercise_name.lower():
+            sequence = sequence / 180.0
         X.append(sequence)
         rep_ids.append(rep_id)
 
