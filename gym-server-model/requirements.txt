@@ -1,0 +1,24 @@
+# ===== Core =====
+python_version >= "3.9"
+flask
+flask-cors
+
+# ===== TensorFlow (CPU) =====
+tensorflow-cpu==2.14.0
+
+# ===== MediaPipe =====
+mediapipe==0.10.9
+
+# ===== Protobuf (QUAN TRỌNG) =====
+protobuf>=3.20.3,<4.0.0
+
+# ===== Data Processing =====
+numpy==1.23.5
+pandas==1.5.3
+
+# ===== Computer Vision =====
+opencv-python==4.8.1.78
+
+# ===== Optional (nên có) =====
+scipy==1.10.1
+matplotlib==3.7.5
