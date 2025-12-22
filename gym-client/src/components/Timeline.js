@@ -194,14 +194,17 @@ function normalizeLabel(label) {
   const value = typeof label === 'string' ? label : String(label);
   if (value === 'Correct') return 'Đúng'; // sẽ bị lọc, giữ cho đủ mapping
   switch (value) {
+    // biceps curl
     case 'arm':
       return 'Lỗi tay';
     case 'back':
       return 'Lỗi lưng chưa thẳng';
+    // push up
     case 'HongCao':
       return 'Lỗi hông cao';
     case 'VongLung':
       return 'Lỗi lưng võng';
+    // squat
     case 'error_back':
       return 'Lỗi lưng cong';
     case 'error_depth':
