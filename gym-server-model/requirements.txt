@@ -1,24 +1,69 @@
-# ===== Core =====
-python_version >= "3.9"
-flask
-flask-cors
-
-# ===== TensorFlow (CPU) =====
-tensorflow-cpu==2.14.0
-
-# ===== MediaPipe =====
-mediapipe==0.10.9
-
-# ===== Protobuf (QUAN TRỌNG) =====
-protobuf>=3.20.3,<4.0.0
-
-# ===== Data Processing =====
-numpy==1.23.5
-pandas==1.5.3
-
-# ===== Computer Vision =====
-opencv-python==4.8.1.78
-
-# ===== Optional (nên có) =====
-scipy==1.10.1
+absl-py==2.3.1
+astunparse==1.6.3
+attrs==25.4.0
+blinker==1.9.0
+cachetools==6.2.4
+certifi==2025.11.12
+cffi==2.0.0
+charset-normalizer==3.4.4
+click==8.1.8
+colorama==0.4.6
+contourpy==1.3.0
+cycler==0.12.1
+Flask==3.1.2
+flask-cors==6.0.2
+flatbuffers==25.12.19
+fonttools==4.60.2
+gast==0.7.0
+google-auth==2.45.0
+google-auth-oauthlib==1.0.0
+google-pasta==0.2.0
+grpcio==1.76.0
+h5py==3.14.0
+idna==3.11
+importlib_metadata==8.7.1
+importlib_resources==6.5.2
+itsdangerous==2.2.0
+Jinja2==3.1.6
+keras==2.14.0
+kiwisolver==1.4.7
+libclang==18.1.1
+Markdown==3.9
+MarkupSafe==3.0.3
 matplotlib==3.7.5
+mediapipe==0.10.9
+ml-dtypes==0.2.0
+numpy==1.23.5
+oauthlib==3.3.1
+opencv-contrib-python==4.11.0.86
+opencv-python==4.8.1.78
+opt_einsum==3.4.0
+packaging==25.0
+pandas==1.5.3
+pillow==11.3.0
+protobuf==3.20.3
+pyasn1==0.6.1
+pyasn1_modules==0.4.2
+pycparser==2.23
+pyparsing==3.2.5
+python-dateutil==2.9.0.post0
+python-version==0.0.2
+pytz==2025.2
+requests==2.32.5
+requests-oauthlib==2.0.0
+rsa==4.9.1
+scipy==1.10.1
+six==1.17.0
+sounddevice==0.5.3
+tensorboard==2.14.1
+tensorboard-data-server==0.7.2
+tensorflow-cpu==2.14.0
+tensorflow-estimator==2.14.0
+tensorflow-intel==2.14.0
+tensorflow-io-gcs-filesystem==0.31.0
+termcolor==3.1.0
+typing_extensions==4.15.0
+urllib3==2.6.2
+Werkzeug==3.1.4
+wrapt==1.14.2
+zipp==3.23.0

@@ -15,7 +15,7 @@ export const EXERCISES = [
     icon: '🏋️',
     color: '#4b6bff',
     gradient: 'linear-gradient(135deg, #4b6bff 0%, #7b6ef6 100%)',
-    tutorialUrl: '/pushup_tut.mp4', // tạm dùng chung video hướng dẫn
+    tutorialUrl: '/squat_tut.mp4', // tạm dùng chung video hướng dẫn
   },
   {
     slug: 'bicep-curl',
@@ -24,7 +24,7 @@ export const EXERCISES = [
     icon: '💪',
     color: '#6bc5f8',
     gradient: 'linear-gradient(135deg, #6bc5f8 0%, #4b6bff 100%)',
-    tutorialUrl: 'https://www.w3schools.com/html/mov_bbb.mp4',
+    tutorialUrl: '/biceps_curl_tut.mp4',
   },
 ];
 
